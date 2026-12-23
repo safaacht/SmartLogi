@@ -1,4 +1,4 @@
-from fastapi import APIRouter, Depends, status
+from fastapi import APIRouter, Depends, File, UploadFile, status
 
 from app.colis.dependencies import get_colis_service
 from app.colis.schemas import ColisCreate, ColisDetailResponse
@@ -9,6 +9,8 @@ from app.colis.schemas import (
     ColisCreate,
     ColisDetailResponse,
 )
+from app.core.storage import MAX_PREUVE_OCTETS
+
 
 
 router = APIRouter(tags=["Colis"])
@@ -59,3 +61,22 @@ def changer_statut(
     service: ColisService = Depends(get_colis_service),
 ):
     return service.changer_statut(livreur_id, colis_id, data.statut, data.commentaire)
+
+@router.delete("/colis/{colis_id}", status_code=status.HTTP_204_NO_CONTENT)
+def supprimer_colis(colis_id: int, service: ColisService = Depends(get_colis_service)):
+    service.supprimer(colis_id)
+
+
+@router.post(
+    "/livreurs/{livreur_id}/colis/{colis_id}/preuve",
+    response_model=ColisDetailResponse,
+)
+def deposer_preuve(
+    livreur_id: int,
+    colis_id: int,
+    fichier: UploadFile = File(...),
+    service: ColisService = Depends(get_colis_service),
+):
+    # On lit au plus 5 Mo + 1 octet : assez pour détecter un fichier trop gros
+    contenu = fichier.file.read(MAX_PREUVE_OCTETS + 1)
+    return service.deposer_preuve(livreur_id, colis_id, contenu)

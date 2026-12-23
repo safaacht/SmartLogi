@@ -54,3 +54,22 @@ class ColisDejaAffecte(ConflictError):
 class AucuneAffectation(ConflictError):
     def __init__(self):
         super().__init__("Ce colis n'a aucun livreur affecté")
+
+
+
+class SuppressionInterdite(ConflictError):
+    def __init__(self, statut):
+        super().__init__(
+            f"Suppression impossible au statut {statut.value} : "
+            "seul un colis au statut CREE peut être supprimé"
+        )
+
+
+class PreuveHorsTransit(ConflictError):
+    def __init__(self):
+        super().__init__("La preuve ne peut être déposée qu'au statut EN_TRANSIT")
+
+
+class FichierInvalide(UnprocessableError):
+    def __init__(self, raison: str):
+        super().__init__(raison)        

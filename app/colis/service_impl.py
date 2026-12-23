@@ -11,6 +11,13 @@ from app.colis.exceptions import (
     PreuveManquante,
     TransitionInvalide,
 )
+from app.colis.exceptions import FichierInvalide, PreuveHorsTransit, SuppressionInterdite
+from app.core.storage import (
+    MAX_PREUVE_OCTETS,
+    detecter_extension,
+    enregistrer_fichier,
+    supprimer_fichier,
+)
 from app.colis.mapper import to_detail, to_entity
 from app.colis.models import Colis, HistoriqueLivraison, Statut
 from app.colis.repository import ColisRepository
@@ -19,6 +26,8 @@ from app.colis.service import ColisService
 from app.destinataires.service import DestinataireService
 from app.livreurs.service import LivreurService
 from app.zones.service import ZoneService
+
+
 
 ORDRE_STATUTS = [
     Statut.CREE,
@@ -147,6 +156,56 @@ class ColisServiceImpl(ColisService):
 
 
 
+
+        # ---------- suppression ----------
+    def supprimer(self, colis_id: int) -> None:
+        colis = self._get_ou_404(colis_id)
+        if colis.statut != Statut.CREE:
+            raise SuppressionInterdite(colis.statut)
+        try:
+            self.repo.delete(colis)  # l'historique est supprimé avec lui (cascade)
+            self.repo.commit()
+        except Exception:
+            self.repo.rollback()
+            raise
+
+
+
+    # ---------- preuve de livraison ----------
+    def deposer_preuve(
+        self, livreur_id: int, colis_id: int, contenu: bytes
+    ) -> ColisDetailResponse:
+        self.livreur_service.consulter(livreur_id)
+        colis = self._get_ou_404(colis_id)
+
+        if colis.id_livreur != livreur_id:
+            raise LivreurNonAssigne()
+        if colis.statut != Statut.EN_TRANSIT:
+            raise PreuveHorsTransit()
+
+        if not contenu:
+            raise FichierInvalide("Le fichier est vide")
+        if len(contenu) > MAX_PREUVE_OCTETS:
+            raise FichierInvalide("Fichier trop volumineux (5 Mo maximum)")
+        extension = detecter_extension(contenu)
+        if extension is None:
+            raise FichierInvalide("Format non accepté : JPEG, PNG ou PDF uniquement")
+
+        ancien = colis.chemin_preuve_livraison
+        nouveau = enregistrer_fichier(colis.id, extension, contenu)
+        colis.chemin_preuve_livraison = nouveau
+        try:
+            self.repo.commit()
+        except Exception:
+            self.repo.rollback()
+            supprimer_fichier(nouveau)  # on ne laisse pas de fichier orphelin
+            raise
+        if ancien:
+            supprimer_fichier(ancien)  # un nouveau dépôt remplace l'ancien
+        return to_detail(colis)
+
+
+    
     def _get_ou_404(self, colis_id: int) -> Colis:
         colis = self.repo.get_by_id(colis_id)
         if colis is None:

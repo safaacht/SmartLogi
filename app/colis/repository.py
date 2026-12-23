@@ -21,6 +21,9 @@ class ColisRepository:
     def get_by_numero_suivi(self, numero_suivi: str) -> Colis | None:
         return self.db.scalar(select(Colis).where(Colis.numero_suivi == numero_suivi))
 
+    def delete(self, colis: Colis) -> None:
+        self.db.delete(colis)
+
     def flush(self) -> None:
         self.db.flush()
 

@@ -24,3 +24,11 @@ class ColisService(ABC):
     def changer_statut(
         self, livreur_id: int, colis_id: int, cible: Statut, commentaire: str | None
     ) -> ColisDetailResponse: ...
+
+    @abstractmethod
+    def supprimer(self, colis_id: int) -> None: ...
+
+    @abstractmethod
+    def deposer_preuve(
+        self, livreur_id: int, colis_id: int, contenu: bytes
+    ) -> ColisDetailResponse: ...
