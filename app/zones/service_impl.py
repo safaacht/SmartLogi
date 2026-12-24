@@ -44,7 +44,7 @@ class ZoneServiceImpl(ZoneService) :
         zone.code_postal = data.code_postal
 
         self._commit(CodePostalDejaUtilise())
-        return to_response
+        return to_response(zone)
 
 
     def supprimer(self ,zone_id: int) -> None :
