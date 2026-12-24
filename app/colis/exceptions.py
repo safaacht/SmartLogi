@@ -73,3 +73,15 @@ class PreuveHorsTransit(ConflictError):
 class FichierInvalide(UnprocessableError):
     def __init__(self, raison: str):
         super().__init__(raison)        
+
+class ColisLivreNonModifiable(ConflictError):
+    def __init__(self):
+        super().__init__("Un colis LIVRE n'est plus modifiable")
+
+
+class ModificationInterdite(ConflictError):
+    def __init__(self, statut):
+        super().__init__(
+            f"Au statut {statut.value}, seule la priorité est modifiable "
+            "(les autres champs ne le sont qu'au statut CREE)"
+        )        

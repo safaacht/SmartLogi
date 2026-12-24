@@ -21,11 +21,23 @@ from app.core.storage import (
 from app.colis.mapper import to_detail, to_entity
 from app.colis.models import Colis, HistoriqueLivraison, Statut
 from app.colis.repository import ColisRepository
-from app.colis.schemas import ColisCreate, ColisDetailResponse
+from app.colis.schemas import (
+    ColisCreate,
+    ColisDetailResponse,
+    ColisResponse,
+    ColisUpdate,
+    FiltresColis,
+    HistoriqueResponse,
+)
 from app.colis.service import ColisService
 from app.destinataires.service import DestinataireService
 from app.livreurs.service import LivreurService
 from app.zones.service import ZoneService
+
+from app.colis.exceptions import ColisLivreNonModifiable, ModificationInterdite
+from app.colis.mapper import to_response
+from app.colis.schemas import ColisResponse, ColisUpdate, FiltresColis
+from app.core.pagination import Page, PageParams, build_page
 
 
 
@@ -204,6 +216,66 @@ class ColisServiceImpl(ColisService):
             supprimer_fichier(ancien)  # un nouveau dépôt remplace l'ancien
         return to_detail(colis)
 
+
+        # ---------- modification ----------
+    def modifier(self, colis_id: int, data: ColisUpdate) -> ColisDetailResponse:
+        colis = self._get_ou_404(colis_id)
+        champs = data.model_dump(exclude_unset=True, exclude_none=True)
+
+        if colis.statut == Statut.LIVRE:
+            raise ColisLivreNonModifiable()
+        if (set(champs) - {"priorite"}) and colis.statut != Statut.CREE:
+            raise ModificationInterdite(colis.statut)
+
+        if "id_destinataire" in champs:
+            self.destinataire_service.consulter(champs["id_destinataire"])
+        zone_changee = "id_zone" in champs and champs["id_zone"] != colis.id_zone
+        if zone_changee:
+            self.zone_service.consulter(champs["id_zone"])
+
+        for champ, valeur in champs.items():
+            setattr(colis, champ, valeur)
+
+        if zone_changee and colis.id_livreur is not None:
+            ancien = colis.id_livreur
+            colis.id_livreur = None
+            self._enregistrer(
+                colis,
+                f"Affectation du livreur {ancien} annulée : zone du colis modifiée "
+                f"(statut {colis.statut.value})",
+            )
+        else:
+            try:
+                self.repo.commit()
+            except Exception:
+                self.repo.rollback()
+                raise
+        return to_detail(colis)
+
+    # ---------- listes ----------
+    def lister(
+        self, filtres: FiltresColis, tri: str, ordre: str, params: PageParams
+    ) -> Page[ColisResponse]:
+        colis, total = self.repo.search(filtres, tri, ordre, params.offset, params.size)
+        return build_page([to_response(c) for c in colis], total, params)
+
+    def lister_du_client(
+        self, client_id: int, filtres: FiltresColis, tri: str, ordre: str, params: PageParams
+    ) -> Page[ColisResponse]:
+        self.client_service.consulter(client_id)  # 404 si inconnu
+        filtres.client_id = client_id
+        return self.lister(filtres, tri, ordre, params)
+
+    def lister_du_livreur(
+        self, livreur_id: int, filtres: FiltresColis, tri: str, ordre: str, params: PageParams
+    ) -> Page[ColisResponse]:
+        self.livreur_service.consulter(livreur_id)  # 404 si inconnu
+        filtres.livreur_id = livreur_id
+        return self.lister(filtres, tri, ordre, params)
+
+    def historique(self, colis_id: int) -> list[HistoriqueResponse]:
+        colis = self._get_ou_404(colis_id)
+        return [HistoriqueResponse.model_validate(ligne) for ligne in colis.historique]
 
     
     def _get_ou_404(self, colis_id: int) -> Colis:

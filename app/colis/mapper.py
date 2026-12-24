@@ -1,7 +1,7 @@
 from uuid import uuid4
 
 from app.colis.models import Colis, Statut
-from app.colis.schemas import ColisCreate, ColisDetailResponse
+from app.colis.schemas import ColisCreate, ColisDetailResponse , ColisResponse
 
 
 def to_entity(client_id: int, data: ColisCreate) -> Colis:
@@ -21,3 +21,7 @@ def to_entity(client_id: int, data: ColisCreate) -> Colis:
 
 def to_detail(colis: Colis) -> ColisDetailResponse:
     return ColisDetailResponse.model_validate(colis)
+
+
+def to_response(colis: Colis) -> ColisResponse:
+    return ColisResponse.model_validate(colis)

@@ -3,6 +3,8 @@ from decimal import Decimal
 
 from pydantic import BaseModel, ConfigDict, Field
 
+from dataclasses import dataclass
+
 from app.colis.models import Priorite, Statut
 
 
@@ -55,3 +57,27 @@ class AffectationRequest(BaseModel):
 class ChangementStatutRequest(BaseModel):
     statut: Statut = Field(description="Statut cible (le suivant dans l'ordre)")
     commentaire: str | None = Field(default=None, max_length=500)    
+
+
+class ColisUpdate(BaseModel):
+    # extra="forbid" : envoyer "statut" ou "numero_suivi" donne une erreur 422
+    model_config = ConfigDict(str_strip_whitespace=True, extra="forbid")
+
+    description: str | None = Field(default=None, min_length=1, max_length=500)
+    poids: Decimal | None = Field(default=None, gt=0, max_digits=8, decimal_places=2)
+    priorite: Priorite | None = None
+    ville_destination: str | None = Field(default=None, min_length=1, max_length=100)
+    id_destinataire: int | None = Field(default=None, gt=0)
+    id_zone: int | None = Field(default=None, gt=0)
+
+
+@dataclass
+class FiltresColis:
+    statut: Statut | None = None
+    zone_id: int | None = None
+    ville: str | None = None
+    priorite: Priorite | None = None
+    livreur_id: int | None = None
+    client_id: int | None = None
+    en_cours: bool | None = None  # True : pas LIVRE, False : LIVRE
+    q: str | None = None    

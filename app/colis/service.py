@@ -1,8 +1,8 @@
 from abc import ABC, abstractmethod
 
 from app.colis.models import Statut
-from app.colis.schemas import ColisCreate, ColisDetailResponse
-
+from app.colis.schemas import ColisCreate, ColisDetailResponse, ColisResponse, ColisUpdate, FiltresColis , HistoriqueResponse
+from app.core.pagination import Page, PageParams
 
 class ColisService(ABC):
     @abstractmethod
@@ -32,3 +32,25 @@ class ColisService(ABC):
     def deposer_preuve(
         self, livreur_id: int, colis_id: int, contenu: bytes
     ) -> ColisDetailResponse: ...
+
+
+    @abstractmethod
+    def modifier(self, colis_id: int, data: ColisUpdate) -> ColisDetailResponse: ...
+
+    @abstractmethod
+    def lister(
+        self, filtres: FiltresColis, tri: str, ordre: str, params: PageParams
+    ) -> Page[ColisResponse]: ...
+
+    @abstractmethod
+    def lister_du_client(
+        self, client_id: int, filtres: FiltresColis, tri: str, ordre: str, params: PageParams
+    ) -> Page[ColisResponse]: ...
+
+    @abstractmethod
+    def lister_du_livreur(
+        self, livreur_id: int, filtres: FiltresColis, tri: str, ordre: str, params: PageParams
+    ) -> Page[ColisResponse]: ...
+
+    @abstractmethod
+    def historique(self, colis_id: int) -> list[HistoriqueResponse]: ...
