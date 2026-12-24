@@ -1,5 +1,5 @@
 from sqlalchemy import ForeignKey, String
-from sqlalchemy.orm import Mapped, mapped_column
+from sqlalchemy.orm import Mapped, mapped_column, relationship
 
 from app.core.database import Base
 
@@ -13,3 +13,6 @@ class Livreur(Base):
     telephone: Mapped[str] = mapped_column(String(20))
     vehicule: Mapped[str] = mapped_column(String(100))
     id_zone: Mapped[int] = mapped_column(ForeignKey("zones.id"), index=True)
+
+        # read only
+    compte = relationship("Utilisateur", uselist=False, viewonly=True)

@@ -16,3 +16,7 @@ class ZoneLivreurNonModifiable(ConflictError):
         super().__init__(
             "La zone de ce livreur ne peut pas être modifiée : il a des colis non livrés"
         )
+
+class LivreurLieACompte(ConflictError):
+    def __init__(self):
+        super().__init__("Ce livreur est lié à un compte : supprimez d'abord le compte")        

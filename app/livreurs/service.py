@@ -21,3 +21,7 @@ class LivreurService(ABC):
 
     @abstractmethod
     def supprimer(self, livreur_id: int) -> None: ...
+
+
+    @abstractmethod
+    def compter_colis_non_livres(self, livreur_id: int) -> int: ...

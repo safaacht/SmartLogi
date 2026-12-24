@@ -2,7 +2,7 @@ from sqlalchemy import func, or_, select
 from sqlalchemy.orm import Session
 
 from app.livreurs.models import Livreur
-
+from app.colis.models import Colis, Statut
 
 class LivreurRepository:
     def __init__(self, db: Session):
@@ -42,3 +42,10 @@ class LivreurRepository:
 
     def rollback(self) -> None:
         self.db.rollback()
+
+    def compter_colis_non_livres(self, livreur_id: int) -> int:
+        return self.db.scalar(
+            select(func.count())
+            .select_from(Colis)
+            .where(Colis.id_livreur == livreur_id, Colis.statut != Statut.LIVRE)
+        )
