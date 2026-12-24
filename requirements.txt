@@ -6,4 +6,6 @@ psycopg2-binary
 pydantic-settings
 email-validator
 python-multipart
-
+pyjwt
+bcrypt
+httpx
