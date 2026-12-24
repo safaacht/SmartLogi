@@ -39,7 +39,7 @@ class Colis(Base):
     chemin_preuve_livraison: Mapped[str | None] = mapped_column(String(255))
     id_client_expediteur: Mapped[int] = mapped_column(ForeignKey("clients_expediteurs.id"),index=True)
     id_destinataire: Mapped[int] = mapped_column(ForeignKey("destinataires.id"), index=True)
-    id_zone: Mapped[int] = mapped_column(ForeignKey("zones.id"), index=True)
+    id_zone: Mapped[int] = mapped_column(ForeignKey("zone.id"), index=True)
     id_livreur: Mapped[int | None] = mapped_column(ForeignKey("livreurs.id"), index=True)
 
 

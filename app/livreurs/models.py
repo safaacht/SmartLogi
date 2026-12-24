@@ -12,7 +12,7 @@ class Livreur(Base):
     prenom: Mapped[str] = mapped_column(String(100))
     telephone: Mapped[str] = mapped_column(String(20))
     vehicule: Mapped[str] = mapped_column(String(100))
-    id_zone: Mapped[int] = mapped_column(ForeignKey("zones.id"), index=True)
+    id_zone: Mapped[int] = mapped_column(ForeignKey("zone.id"), index=True)
 
         # read only
     compte = relationship("Utilisateur", uselist=False, viewonly=True)
