@@ -17,7 +17,10 @@ def error_response(status_code: int, code: str, message: str) -> JSONResponse:
     )
 
 async def sdms_exception_handler(request: Request, exc: SDMSException):
-    return error_response(exc.status_code, exc.code, exc.message)
+    reponse = error_response(exc.status_code, exc.code, exc.message)
+    if exc.status_code == 401:
+        reponse.headers["WWW-Authenticate"] = "Bearer"
+    return reponse
 
 
 async def validation_exception_handler(request: Request, exc: RequestValidationError):

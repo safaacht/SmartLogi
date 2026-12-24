@@ -32,3 +32,8 @@ class UnprocessableError(SDMSException):
     status_code = 422
     code = "UNPROCESSABLE"
     default_message = "Données invalides"
+
+class UnauthorizedError(SDMSException):
+    status_code = 401
+    code = "UNAUTHORIZED"
+    default_message = "Authentification requise"
