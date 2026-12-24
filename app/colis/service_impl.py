@@ -18,7 +18,7 @@ from app.core.storage import (
     enregistrer_fichier,
     supprimer_fichier,
 )
-from app.colis.mapper import to_detail, to_entity
+from app.colis.mapper import to_detail, to_entity, to_suivi
 from app.colis.models import Colis, HistoriqueLivraison, Statut
 from app.colis.repository import ColisRepository
 from app.colis.schemas import (
@@ -28,6 +28,7 @@ from app.colis.schemas import (
     ColisUpdate,
     FiltresColis,
     HistoriqueResponse,
+    SuiviResponse,
 )
 from app.colis.service import ColisService
 from app.destinataires.service import DestinataireService
@@ -100,11 +101,11 @@ class ColisServiceImpl(ColisService):
     def consulter(self, colis_id: int) -> ColisDetailResponse:
         return to_detail(self._get_ou_404(colis_id))
 
-    def suivre(self, numero_suivi: str) -> ColisDetailResponse:
+    def suivre(self, numero_suivi: str) -> SuiviResponse:
         colis = self.repo.get_by_numero_suivi(numero_suivi)
         if colis is None:
             raise ColisIntrouvable(numero_suivi)
-        return to_detail(colis)
+        return to_suivi(colis)
 
     # ---------- affectation ----------
     def affecter(self, colis_id: int, livreur_id: int) -> ColisDetailResponse:

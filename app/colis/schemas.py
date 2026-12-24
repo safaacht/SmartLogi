@@ -28,6 +28,24 @@ class HistoriqueResponse(BaseModel):
     commentaire: str | None
 
 
+class EtapeSuivi(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+
+    statut: Statut
+    date_changement: datetime
+
+
+class SuiviResponse(BaseModel):
+    """Suivi public : ni commentaire ni donnée personnelle."""
+
+    numero_suivi: str
+    statut: Statut
+    priorite: Priorite
+    ville_destination: str
+    date_creation: datetime
+    etapes: list[EtapeSuivi]
+
+
 class ColisResponse(BaseModel):
     model_config = ConfigDict(from_attributes=True)
 

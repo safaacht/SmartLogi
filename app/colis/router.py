@@ -2,6 +2,11 @@ from typing import Literal
 
 from fastapi import APIRouter, Depends, File, Query, UploadFile, status
 
+from app.auth.dependencies import (
+    get_client_proprietaire,
+    get_gestionnaire,
+    get_livreur_proprietaire,
+)
 from app.colis.dependencies import get_colis_service
 from app.colis.models import Priorite, Statut
 from app.colis.schemas import (
@@ -13,6 +18,7 @@ from app.colis.schemas import (
     ColisUpdate,
     FiltresColis,
     HistoriqueResponse,
+    SuiviResponse,
 )
 from app.colis.service import ColisService
 from app.core.pagination import Page, PageParams
@@ -20,10 +26,14 @@ from app.core.storage import MAX_PREUVE_OCTETS
 
 
 
-router = APIRouter(tags=["Colis"])
+#router par acteur : la protection se pose sur le router entier
+router_client = APIRouter(tags=["Colis - client"], dependencies=[Depends(get_client_proprietaire)])
+router_gestion = APIRouter(tags=["Colis - gestion"], dependencies=[Depends(get_gestionnaire)])
+router_livreur = APIRouter(tags=["Colis - livreur"], dependencies=[Depends(get_livreur_proprietaire)])
+router_public = APIRouter(tags=["Suivi public"])
 
 
-@router.post(
+@router_client.post(
     "/clients/{client_id}/colis",
     response_model=ColisDetailResponse,
     status_code=status.HTTP_201_CREATED,
@@ -34,16 +44,16 @@ def creer_colis(
     return service.creer(client_id, data)
 
 
-@router.get("/colis/suivi/{numero_suivi}", response_model=ColisDetailResponse)
+@router_public.get("/suivi/{numero_suivi}", response_model=SuiviResponse)
 def suivre_colis(numero_suivi: str, service: ColisService = Depends(get_colis_service)):
     return service.suivre(numero_suivi)
 
 
-@router.get("/colis/{colis_id}", response_model=ColisDetailResponse)
+@router_gestion.get("/colis/{colis_id}", response_model=ColisDetailResponse)
 def consulter_colis(colis_id: int, service: ColisService = Depends(get_colis_service)):
     return service.consulter(colis_id)
 
-@router.put("/colis/{colis_id}/livreur", response_model=ColisDetailResponse)
+@router_gestion.put("/colis/{colis_id}/livreur", response_model=ColisDetailResponse)
 def affecter_colis(
     colis_id: int,
     data: AffectationRequest,
@@ -52,12 +62,12 @@ def affecter_colis(
     return service.affecter(colis_id, data.id_livreur)
 
 
-@router.delete("/colis/{colis_id}/livreur", response_model=ColisDetailResponse)
+@router_gestion.delete("/colis/{colis_id}/livreur", response_model=ColisDetailResponse)
 def annuler_affectation(colis_id: int, service: ColisService = Depends(get_colis_service)):
     return service.annuler_affectation(colis_id)
 
 
-@router.patch(
+@router_livreur.patch(
     "/livreurs/{livreur_id}/colis/{colis_id}/statut",
     response_model=ColisDetailResponse,
 )
@@ -69,12 +79,12 @@ def changer_statut(
 ):
     return service.changer_statut(livreur_id, colis_id, data.statut, data.commentaire)
 
-@router.delete("/colis/{colis_id}", status_code=status.HTTP_204_NO_CONTENT)
+@router_gestion.delete("/colis/{colis_id}", status_code=status.HTTP_204_NO_CONTENT)
 def supprimer_colis(colis_id: int, service: ColisService = Depends(get_colis_service)):
     service.supprimer(colis_id)
 
 
-@router.post(
+@router_livreur.put(
     "/livreurs/{livreur_id}/colis/{colis_id}/preuve",
     response_model=ColisDetailResponse,
 )
@@ -141,14 +151,14 @@ def filtres_livreur(
     )
 
 
-@router.patch("/colis/{colis_id}", response_model=ColisDetailResponse)
+@router_gestion.patch("/colis/{colis_id}", response_model=ColisDetailResponse)
 def modifier_colis(
     colis_id: int, data: ColisUpdate, service: ColisService = Depends(get_colis_service)
 ):
     return service.modifier(colis_id, data)
 
 
-@router.get("/colis", response_model=Page[ColisResponse])
+@router_gestion.get("/colis", response_model=Page[ColisResponse])
 def lister_colis(
     filtres: FiltresColis = Depends(filtres_gestionnaire),
     tri: TriParams = Depends(),
@@ -158,7 +168,7 @@ def lister_colis(
     return service.lister(filtres, tri.tri, tri.ordre, params)
 
 
-@router.get("/clients/{client_id}/colis", response_model=Page[ColisResponse])
+@router_client.get("/clients/{client_id}/colis", response_model=Page[ColisResponse])
 def lister_colis_du_client(
     client_id: int,
     filtres: FiltresColis = Depends(filtres_client),
@@ -169,7 +179,7 @@ def lister_colis_du_client(
     return service.lister_du_client(client_id, filtres, tri.tri, tri.ordre, params)
 
 
-@router.get("/livreurs/{livreur_id}/colis", response_model=Page[ColisResponse])
+@router_livreur.get("/livreurs/{livreur_id}/colis", response_model=Page[ColisResponse])
 def lister_colis_du_livreur(
     livreur_id: int,
     filtres: FiltresColis = Depends(filtres_livreur),
@@ -180,6 +190,6 @@ def lister_colis_du_livreur(
     return service.lister_du_livreur(livreur_id, filtres, tri.tri, tri.ordre, params)
 
 
-@router.get("/colis/{colis_id}/historique", response_model=list[HistoriqueResponse])
+@router_gestion.get("/colis/{colis_id}/historique", response_model=list[HistoriqueResponse])
 def historique_colis(colis_id: int, service: ColisService = Depends(get_colis_service)):
     return service.historique(colis_id)

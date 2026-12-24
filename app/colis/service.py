@@ -1,7 +1,7 @@
 from abc import ABC, abstractmethod
 
 from app.colis.models import Statut
-from app.colis.schemas import ColisCreate, ColisDetailResponse, ColisResponse, ColisUpdate, FiltresColis , HistoriqueResponse
+from app.colis.schemas import ColisCreate, ColisDetailResponse, ColisResponse, ColisUpdate, FiltresColis , HistoriqueResponse, SuiviResponse
 from app.core.pagination import Page, PageParams
 
 class ColisService(ABC):
@@ -12,7 +12,7 @@ class ColisService(ABC):
     def consulter(self, colis_id: int) -> ColisDetailResponse: ...
 
     @abstractmethod
-    def suivre(self, numero_suivi: str) -> ColisDetailResponse: ...
+    def suivre(self, numero_suivi: str) -> SuiviResponse: ...
 
     @abstractmethod
     def affecter(self, colis_id: int, livreur_id: int) -> ColisDetailResponse: ...
