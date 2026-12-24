@@ -14,3 +14,7 @@ class EmailClientDejaUtilise(ConflictError):
 class ClientNonSupprimable(ConflictError):
     def __init__(self):
         super().__init__("Ce client ne peut pas être supprimé : il a des colis")
+
+class ClientLieACompte(ConflictError):
+    def __init__(self):
+        super().__init__("Ce client est lié à un compte : supprimez d'abord le compte")

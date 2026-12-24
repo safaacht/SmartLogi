@@ -4,6 +4,7 @@ from app.clients.exceptions import (
     ClientIntrouvable,
     ClientNonSupprimable,
     EmailClientDejaUtilise,
+    ClientLieACompte,
 )
 from app.clients.mapper import to_entity, to_response
 from app.clients.models import ClientExpediteur
@@ -44,6 +45,8 @@ class ClientServiceImpl(ClientService):
 
     def supprimer(self, client_id: int) -> None:
         client = self._get_ou_404(client_id)
+        if client.compte is not None:
+            raise ClientLieACompte()
         self.repo.delete(client)
         self._commit(ClientNonSupprimable())
 

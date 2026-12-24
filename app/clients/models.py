@@ -1,5 +1,5 @@
 from sqlalchemy import String
-from sqlalchemy.orm import Mapped, mapped_column
+from sqlalchemy.orm import Mapped, mapped_column , relationship
 
 from app.core.database import Base
 
@@ -13,3 +13,6 @@ class ClientExpediteur(Base):
     email: Mapped[str] = mapped_column(String(255), unique=True)
     telephone: Mapped[str] = mapped_column(String(20))
     adresse: Mapped[str] = mapped_column(String(255))
+
+
+    compte = relationship("Utilisateur", uselist=False, viewonly=True)
