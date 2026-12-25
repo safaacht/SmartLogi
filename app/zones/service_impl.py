@@ -33,7 +33,7 @@ class ZoneServiceImpl(ZoneService) :
         zones, total = self.repo.search(q, params.offset, params.size)
         return build_page([to_response(z) for z in zones], total, params) 
 
-    def modifier ( self , zone_id = int , data = ZoneUpdate) -> ZoneResponse :
+    def modifier ( self , zone_id : int , data : ZoneUpdate) -> ZoneResponse :
         zone = self._get_ou_404(zone_id)
         autre = self.repo.get_by_code_postal(data.code_postal)
 
