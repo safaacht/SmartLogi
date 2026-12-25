@@ -35,8 +35,7 @@ class LivreurServiceImpl(LivreurService):
         livreur = self._get_ou_404(livreur_id)
         if data.id_zone != livreur.id_zone:
             self.zone_service.consulter(data.id_zone)
-            if data.id_zone != livreur.id_zone:
-                self.zone_service.consulter(data.id_zone)
+            
             if self.repo.compter_colis_non_livres(livreur.id) > 0:
                 raise ZoneLivreurNonModifiable()
         for champ, valeur in data.model_dump().items():
